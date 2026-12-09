@@ -80,4 +80,43 @@ setup; draft a.md; git add _drafts/a.md; git commit -q -m "draft: a.md"; rc=$(ru
 setup; draft a.md; rc0=$(run a.md); before=$(count); rc=$(run a.md)
 [ "$rc0" -eq 0 ] && [ "$rc" -eq 0 ] && [ "$(count)" -eq "$before" ]; check unchanged_file $?
 
+# --- casi aggiunti dopo la revisione ---
+
+other_clone() { # prepara $BASE/other come secondo clone con identità
+  git clone -q "$BASE/remote.git" "$BASE/other" && (cd "$BASE/other" && git config user.email o@example.com && git config user.name o)
+}
+
+# not_on_main: fuori da main non deve committare né dichiarare successo
+setup; git checkout -q -b feature; draft a.md; before=$(count); rc=$(run a.md)
+[ "$rc" -eq 1 ] && [ "$(count)" -eq "$before" ] && ! remote_files | grep -qx "_drafts/a.md"; check not_on_main $?
+
+# pending_other_file: un commit locale non spinto con un altro file blocca il push
+setup; draft b.md; git add _drafts/b.md; git commit -q -m "altro"; draft a.md; rc=$(run a.md); files=$(remote_files)
+[ "$rc" -eq 1 ] && ! echo "$files" | grep -q "_drafts/"; check pending_other_file $?
+
+# glob_name: un nome con caratteri glob è rifiutato
+setup; draft a.md; draft b.md; rc=$(run '*.md'); rc2=$(run '[ab].md'); files=$(remote_files)
+[ "$rc" -eq 2 ] && [ "$rc2" -eq 2 ] && ! echo "$files" | grep -q "_drafts/"; check glob_name $?
+
+# rebase_conflict: exit 1, nessun rebase lasciato a metà, modifiche locali intatte
+setup; draft a.md; run a.md >/dev/null
+other_clone && (cd "$BASE/other" && echo remoto >> _drafts/a.md && git commit -q -am remoto && git push -q origin main)
+echo locale >> _drafts/a.md; echo ".superpowers/" >> .gitignore; rc=$(run a.md)
+[ "$rc" -eq 1 ] && [ ! -d "$(git rev-parse --git-path rebase-merge)" ] && [ ! -d "$(git rev-parse --git-path rebase-apply)" ] \
+  && [ "$(git symbolic-ref --short -q HEAD)" = main ] && [ "$(git diff --name-only)" = ".gitignore" ]; check rebase_conflict $?
+
+# stuck_checkout: con un rebase già in corso esce con 1 senza committare
+setup; draft a.md; mkdir "$(git rev-parse --git-path rebase-merge)"; before=$(count); rc=$(run a.md)
+[ "$rc" -eq 1 ] && [ "$(count)" -eq "$before" ]; check stuck_checkout $?
+
+# remote_unreachable: errore di rete = exit 1, non il codice di git
+setup; draft a.md; git remote set-url origin "$BASE/nessun-remoto.git"; rc=$(run a.md)
+[ "$rc" -eq 1 ]; check remote_unreachable $?
+
+# already_published: il draft è già stato spostato in _posts su origin
+setup; draft a.md; run a.md >/dev/null
+other_clone && (cd "$BASE/other" && mkdir -p _posts && git mv _drafts/a.md _posts/a.md && git commit -q -m publish && git push -q origin main)
+echo modifica >> _drafts/a.md; rc=$(run a.md); git fetch -q origin
+[ "$rc" -eq 1 ] && ! git show origin/main:_posts/a.md | grep -q modifica && [ -f _drafts/a.md ]; check already_published $?
+
 exit $FAILED

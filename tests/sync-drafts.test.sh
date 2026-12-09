@@ -2,6 +2,8 @@
 # Test di sync-drafts.sh. Ogni caso usa un remoto bare e un clone temporanei.
 # Uso: bash tests/sync-drafts.test.sh
 set -u
+# I test non dipendono dalla configurazione git di chi li esegue.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/sync-drafts.sh"
 ROOT="$(mktemp -d)"
@@ -118,5 +120,9 @@ setup; draft a.md; run a.md >/dev/null
 other_clone && (cd "$BASE/other" && mkdir -p _posts && git mv _drafts/a.md _posts/a.md && git commit -q -m publish && git push -q origin main)
 echo modifica >> _drafts/a.md; rc=$(run a.md); git fetch -q origin
 [ "$rc" -eq 1 ] && ! git show origin/main:_posts/a.md | grep -q modifica && [ -f _drafts/a.md ]; check already_published $?
+
+# unexpected_git_error: un comando git che fallisce esce con 1 e l'ultima riga è "sync-drafts: ..."
+setup; draft a.md; git config --unset user.email; git config --unset user.name; git config user.useConfigOnly true; rc=$(run a.md)
+[ "$rc" -eq 1 ] && tail -1 "$BASE/out.log" | grep -q "^sync-drafts: "; check unexpected_git_error $?
 
 exit $FAILED

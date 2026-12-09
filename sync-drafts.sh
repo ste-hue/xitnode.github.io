@@ -27,6 +27,9 @@ fail() {
   exit 1
 }
 
+# Qualsiasi comando che fallisce senza un motivo proprio esce comunque con 1.
+trap 'echo "sync-drafts: errore inatteso, vedi le righe sopra" >&2; exit 1' ERR
+
 [ "$#" -eq 1 ] || usage
 FILE="$1"
 # Solo lettere, cifre, punto, trattino, underscore: niente path, niente glob.

@@ -37,6 +37,7 @@ exclude:
   - newsletter/
   - worker/
   - tests/
+  - sync-drafts.sh
 
 # Kramdown settings
 kramdown:

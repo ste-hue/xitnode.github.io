@@ -1,43 +1,49 @@
 #!/bin/bash
-# Sync Obsidian drafts → repo _drafts/
-# Copies files from Obsidian Vault/Xitnode/drafts/ into _drafts/
-# Then commits and pushes. GitHub Action handles date-based publishing.
+# Pubblica un solo draft: commit del file indicato, pull con rebase, push.
+# La GitHub Action sposta poi in _posts/ i draft con data <= oggi.
+#
+# Uso: ./sync-drafts.sh <nome-file.md>
+#   <nome-file.md> è un file dentro _drafts/, senza path.
+#
+# Exit 0: il file è su origin/main.
+# Exit 1: file inesistente in _drafts/, oppure pull o push falliti.
+# Exit 2: argomento mancante o non valido.
+#
+# Un file per volta, di proposito: `git add _drafts/` trascinava nel push
+# ogni altro draft presente, e la Action li pubblicava il mattino dopo.
 
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DRAFTS_DIR="$SCRIPT_DIR/_drafts"
-OBSIDIAN_DRAFTS="${OBSIDIAN_ROOT:-$HOME/dev/Projects/obsidian/Obsidian Vault/Xitnode/drafts}"
+usage() {
+  echo "Uso: $0 <nome-file.md> (un file dentro _drafts/, senza path)" >&2
+  exit 2
+}
 
-if [ ! -d "$OBSIDIAN_DRAFTS" ]; then
-  echo "❌ Obsidian drafts not found: $OBSIDIAN_DRAFTS"
+[ "$#" -eq 1 ] || usage
+FILE="$1"
+case "$FILE" in
+  "" | */* | .* | -*) usage ;;
+  *.md) ;;
+  *) usage ;;
+esac
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+if [ ! -f "_drafts/$FILE" ]; then
+  echo "Draft non trovato: _drafts/$FILE" >&2
   exit 1
 fi
 
-mkdir -p "$DRAFTS_DIR"
-
-COUNT=0
-for f in "$OBSIDIAN_DRAFTS"/*.md; do
-  [ -f "$f" ] || continue
-  BASENAME=$(basename "$f")
-  cp "$f" "$DRAFTS_DIR/$BASENAME"
-  echo "📝 $BASENAME"
-  COUNT=$((COUNT + 1))
-done
-
-if [ "$COUNT" -eq 0 ]; then
-  echo "Nessun draft da sincronizzare."
-  exit 0
-fi
-
-echo "✅ $COUNT drafts sincronizzati in _drafts/"
-
-cd "$SCRIPT_DIR"
-git add _drafts/
-if ! git diff --staged --quiet; then
-  git commit -m "Sync drafts from Obsidian ($COUNT files)"
-  git push origin main
-  echo "🚀 Push completato"
+git add -- "_drafts/$FILE"
+if git diff --staged --quiet -- "_drafts/$FILE"; then
+  echo "Nessuna modifica da committare per $FILE."
 else
-  echo "Nessuna modifica da committare."
+  # Il pathspec limita il commit a questo file anche se altro è in stage.
+  git commit -q -m "draft: $FILE" -- "_drafts/$FILE"
+  echo "Commit: draft: $FILE"
 fi
+
+git pull -q --rebase --autostash origin main
+git push -q origin main
+echo "Push completato: $FILE"

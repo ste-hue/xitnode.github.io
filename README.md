@@ -57,6 +57,24 @@ tags: [tag1, tag2]
 3. Scrivi il contenuto in Markdown
 4. Commit e push
 
+## Pubblicare un draft
+
+```bash
+./sync-drafts.sh 2026-12-09-titolo.md
+```
+
+Il nome è un file dentro `_drafts/`, senza path. Lo script fa commit di quel solo file, `git pull --rebase` e push. La Action `publish-drafts.yml` sposta in `_posts/` i draft con `date` <= oggi, ogni giorno alle 7:00.
+
+Un file per volta, di proposito: gli altri draft presenti in `_drafts/` restano fuori dal push e non possono essere pubblicati per errore.
+
+| Exit | Significato |
+|---|---|
+| 0 | Il file è su `origin/main` |
+| 1 | File inesistente in `_drafts/`, oppure pull o push falliti |
+| 2 | Argomento mancante o non valido |
+
+Test: `bash tests/sync-drafts.test.sh`
+
 ## Test locale
 
 ```bash

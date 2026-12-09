@@ -43,6 +43,10 @@ Prefer plain language, short sentences, and precise terms.
 
 Use structure only where it reduces ambiguity.
 
+No em dashes. Use a period, a comma, or a colon.
+
+Write the way a person talks to another person. No formulas, no slogans, no sentences built for effect.
+
 If a sentence does not increase understanding of how the system holds or breaks, remove it.
 
 Write to make the system maintainable, not to earn approval.

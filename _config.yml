@@ -38,6 +38,8 @@ exclude:
   - worker/
   - tests/
   - sync-drafts.sh
+  - publish.sh
+  - CLAUDE.md
 
 # Kramdown settings
 kramdown:

@@ -58,6 +58,7 @@ status: crescita                     # seme | crescita | matura | pubblicata | s
 sources:
   - 2026-07-30-daily
   - 2026-07-30-primitives
+draft:                               # nome del file in _drafts, quando esiste
 post:                                # nome del file in _posts, quando esiste
 updated: 2026-12-09
 ---

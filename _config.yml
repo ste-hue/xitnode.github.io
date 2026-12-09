@@ -40,6 +40,7 @@ exclude:
   - sync-drafts.sh
   - publish.sh
   - CLAUDE.md
+  - docs/
 
 # Kramdown settings
 kramdown:
